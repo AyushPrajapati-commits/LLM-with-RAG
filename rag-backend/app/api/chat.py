@@ -7,13 +7,22 @@ router = APIRouter()
 class ChatRequest(BaseModel):
     question: str
 
+chain = build_rag_chain()
+
 @router.post("/chat")
 async def chat(req: ChatRequest):
-    chain = build_rag_chain()
-    # for chunk in chain.stream(question):
-    #     print(chunk, end="", flush=True)
-    answer = chain.invoke(req.question)
-    return {"answer": answer}
+    print("Chain type: ", type(chain))
+    result = chain.invoke(req.question)
+    return {
+        "answer": result["answer"],
+        "sources": [
+            {
+                "content": doc.page_content,
+                "source": doc.metadata.get("source", "unknown")
+            }
+            for doc in result["docs"]
+        ]
+        }
 
 @router.get("/health")
 def health():
