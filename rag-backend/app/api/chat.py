@@ -17,10 +17,11 @@ async def chat(req: ChatRequest):
         "answer": result["answer"],
         "sources": [
             {
+                "id": i + 1,
                 "content": doc.page_content,
                 "source": doc.metadata.get("source", "unknown")
             }
-            for doc in result["docs"]
+            for i,doc in enumerate(result["docs"])
         ]
         }
 

@@ -18,19 +18,26 @@ def build_rag_chain():
 
     template = """
     You are a precise assistant.
-    
-    Answer ONLY using the provide context.
+
+    Answer ONLY using the provided context.
     If the answer is not in the context, say:
     "You don't know".
+
+    IMPORTANT RULES:
+    - Every sentence MUST end with a citation like:
+    [Source: filename]
+    - Use ONLY the sources provided in the context
+    - Do NOT invent sources
 
     Context:
     {context}
 
     Question:
     {question}
-    
-    Answer
+
+    Answer:
     """
+
 
     prompt = PromptTemplate(
         template=template,
@@ -38,7 +45,13 @@ def build_rag_chain():
     )
 
     def format_docs(docs):
-        return "\n\n".join(doc.page_content for doc in docs)
+        formatted = []
+        for i, doc in enumerate(docs, start=1):
+            source = doc.metadata.get("source", f"document_{i}")
+            formatted.append(
+                f"[Source: {source}]\n{doc.page_content}"
+            )
+        return "\n\n".join(formatted)
     # Step 1: Retrieve docs
     retrieve_step = RunnableParallel(
         {

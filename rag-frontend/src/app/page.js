@@ -4,11 +4,12 @@ import { useState } from "react";
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [sources, setSources] = useState([]);
+  const [activeSource, setActiveSource] = useState(null);
   const [loading, setLoading] = useState(false);
 
   async function askQuestion() {
     if (!question) return;
-
     setLoading(true);
     setAnswer("");
 
@@ -22,7 +23,32 @@ export default function Home() {
 
     const data = await res.json();
     setAnswer(data.answer);
+    setSources(data.sources || []);
+    setActiveSource(null)
     setLoading(false);
+  }
+  
+  function renderAnswerWithCitations(text) {
+    const parts = text.split(/(\[Source:.*?\])/g);
+
+    return parts.map((part, index) => {
+      if (part.startsWith("[Source:")) {
+        const source = part.replace("[Source:", "").replace("[", "").trim();
+        return(
+          <button key={index} onClick={() => setActiveSource(source)} style={{
+            marginLeft: 4,
+            color: "blue",
+            textDecoration: "underline",
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+          }}>
+            [{source}]
+          </button>
+        );
+      }
+      return <span key={index}>{part}</span>;
+    });
   }
 
   return (
@@ -47,7 +73,24 @@ export default function Home() {
         {answer && (
           <div style={{marginTop: 20}}>
             <h3>Answer</h3>
-            <p>{answer}</p>
+            <p>{renderAnswerWithCitations(answer)}</p>
+          </div>
+        )}
+        {activeSource && (
+          <div style={{
+            marginTop: 20,
+            padding: 16,
+            border: "1px solid #ddd",
+            borderRadius: 6,
+            background: "#f9f9f9"
+          }}>
+            <h4>Source: {activeSource}</h4>
+            {sources.filter((s) => s.source === activeSource)
+            .map((s, idx) => (
+              <p key={idx} style={{fontSize: 14}}>
+                {s.content}
+              </p>
+            ))}
           </div>
         )}
     </main>
