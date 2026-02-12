@@ -13,17 +13,26 @@ chain = build_rag_chain()
 async def chat(req: ChatRequest):
     print("Chain type: ", type(chain))
     result = chain.invoke(req.question)
+
+    #Remove Duplicates
+    unique_sources = {}
+    for i, doc in enumerate(result["docs"]):
+        source_name = doc.metadata.get("source", "unknown").split("\\")[-1]
+        if source_name not in unique_sources:
+            unique_sources[source_name] = len(unique_sources) + 1
+    
+    #Clean Answer (removing inline [Source: ...])
+    clean_answer = result["answer"]
+    import re
+    clean_answer = re.sub(r"\[Source: . *?\]", "", clean_answer)
+
     return {
-        "answer": result["answer"],
+        "answer": clean_answer.strip(),
         "sources": [
-            {
-                "id": i + 1,
-                "content": doc.page_content,
-                "source": doc.metadata.get("source", "unknown")
-            }
-            for i,doc in enumerate(result["docs"])
+            {"id": id, "source": source}
+            for source, id in unique_sources.items()
         ]
-        }
+    }
 
 @router.get("/health")
 def health():
